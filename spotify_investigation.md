@@ -1,6 +1,6 @@
 # Samsung VL350 native Spotify Connect investigation
 
-**Report date:** 18 November 2026  
+**Last updated:** 24 November 2026 (initial report 18 November 2026)  
 **Device under test:** Samsung VL350 / `WAH-VL350`  
 **Reported firmware:** `VL350WWB-1005.1`  
 **Platform reported by device:** Tizen 3.0 (`tizen30`)  
@@ -9,13 +9,13 @@
 
 ## Executive summary
 
-The VL350 exposes a Spotify entry in its Samsung content-provider catalogue, but it has not been observed advertising the Spotify Connect mDNS service (`_spotify-connect._tcp`). This does **not** establish that Spotify Connect is unsupported, nor does the catalogue entry prove that the Spotify Connect receiver is installed, running or authenticated. The native Spotify issue remains unresolved.
+The VL350 has not been observed advertising the native Spotify Connect service (`_spotify-connect._tcp`) during normal boots, a verified WAN-blocked boot, or after SmartThings re-provisioning. During Spotify picker checks, the phone sent local discovery queries and another LAN device answered. SmartThings Services showed only TuneIn when checked successfully. An earlier local content-provider catalogue included Spotify, but that catalogue is a separate observation from the app's Services screen and the native Connect receiver.
 
-The official Samsung firmware package for the VL350 is `WAM-HKA17WWC.zip`, version `1005.1`, listed as a USB-type upgrade file. Its extracted `upgrade.msd` is an `MSDU11(` package containing seven model headers and eight payload sections. The available unixtract MSD11 keys did not decrypt the model header. A total of 161 header/key test combinations produced no Tizen OUITH signature. This makes the bundled key set / current decryption assumptions insufficient for this package; it does not prove the package is corrupt.
+The speaker exchanged data with Samsung services during normal boot and re-provisioning. Blocking `gpm.samsungqbe.com` for a cold boot, while Samsung time sync and IoT traffic continued to work, did not restore discovery. A later online baseline captured working `lcstg1` and `lcprd1` exchanges after the phone's first unanswered Spotify discovery query and immediately before firmware-update traffic. These results leave cached configuration, another dependency, and a local receiver startup failure open. The captures do not establish when or why the integration stopped working.
 
-The most useful next step is to establish whether the speaker's physical `SERVICE` connector exposes a usable service interface. The VL350 manual describes the SERVICE jack as being for firmware updates by a service engineer. The connector type and USB enumeration behaviour have **not** yet been established. Do not assume it is Micro-USB or connect it to a PC until the connector has been physically identified.
+Firmware analysis remains blocked at the encrypted MSD11 model header. None of the 161 tested header/key combinations yielded a Tizen OUITH signature. The next priority is to identify the rear SERVICE connector and determine whether a documented interface can expose read-only startup logs.
 
-No firmware has been flashed, no factory reset has been performed, and no OCF security/ownership/ACL resources have been written.
+VL350 and VL550 owners reported similar losses of Spotify Connect around March 2026. The reports document the symptoms and approximate timing. They do not establish a Samsung or Spotify service change. [Owner reports on Samsung Community](https://eu.community.samsung.com/t5/audio-video/samsung-akg-vl350-550-speakers-disappeared-from-spotify-connect/m-p/14765711/highlight/true)
 
 ## 1. Device identification
 
@@ -163,24 +163,43 @@ The VL350 manual labels a rear connector `SERVICE` and says it is used by a serv
 
 The SERVICE connector has **not** yet been tested from Linux. Its physical connector type, pinout, electrical interface and USB enumeration behaviour are unverified. The official wording does not establish that the SERVICE connector is a standard USB device port. Do not infer Micro-USB from the name `SERVICE`, and do not connect an unknown connector to a PC before identifying it physically.
 
-## 9. What has not been done
+## 9. Network experiments, 22–24 November 2026
+
+Captures were taken on the OpenWrt LAN bridge and filtered for the speaker's MAC address plus LAN mDNS. The same VL350 was observed at boot and while the phone opened SmartThings Services or the Spotify device picker. Spotify discovery was attributed by source MAC. During the later runs, Music Assistant announced a Spotify Connect service from its own host and provided a positive control for local mDNS visibility. Raw captures are retained locally.
+
+| Experiment | Verified result | Interpretation |
+|---|---|---|
+| Online cold boot and WAN restored | SmartThings Services showed only TuneIn. Spotify's picker did not show the VL350. The online capture showed successful Samsung time, CDN, IoT, and `gpm` exchanges. The initial WAN-restored run was observed in the apps only. | The speaker had internet connectivity and the phone could discover other Connect devices. |
+| First attempted full WAN block | SmartThings showed the VL350 as offline and the diagnostic was abandoned. The packet capture still showed successful public HTTP and TLS exchanges from the speaker, including Samsung IoT. | Excluded as a WAN-isolation test. The first zone-based firewall rule did not match the observed traffic. |
+| Verified full WAN block | A temporary rule in the router's forwarding path dropped WAN-bound packets from the speaker. During the 5 minute 53 second capture, no new public TCP connection completed and no public NTP reply was observed. The VL350 reset inbound packets on public TCP flows whose handshakes did not appear in the capture. The phone could still exchange local SmartThings traffic on TCP 56001. The phone's Spotify discovery queries got no response from the VL350. | Removing access to all cloud services did not restore local discovery. This also blocked time sync, so the run cannot isolate a single dependency. |
+| SmartThings re-provisioning | The speaker was removed and added again over Wi-Fi with WAN available. The capture showed a new DHCP lease, a successful Samsung CDN check, and encrypted exchanges with `ocfclientcon-shard-eu02-euwest1.samsungiotcloud.com`. Services showed only TuneIn. A separate Spotify picker capture showed queries and a Music Assistant reply, with no VL350 reply. | Re-provisioning did not restore discovery during either observation window. A 2 minute 18 second gap between captures leaves any transient announcement in that interval unobserved. |
+| `gpm.samsungqbe.com` reachable, blocked, and restored | The speaker exchanged TLS application data with `gpm` in both online controls. In the blocked boot, a speaker-only DNS override returned `NXDOMAIN` for that hostname. Samsung time sync still returned HTTP 200 and Samsung IoT still exchanged TLS application data. Spotify was absent in both apps throughout and the VL350 sent no Connect advertisement. | A successful live `gpm` response on each boot is unnecessary for the speaker to remain silent. An initial IP-only attempt was excluded because DNS returned different addresses and the speaker reached the endpoint. The temporary rules and resolver were removed after testing. |
+| Extended online `lc` baseline | The capture covered 8 minutes 14 seconds after DHCP. Services showed only TuneIn, and the Spotify picker did not show the VL350. At +4:18 the phone began querying for Spotify Connect. At +5:03 the speaker received encrypted responses from `lcstg1.samsungcloudsolution.net` and `lcprd1.samsungcloudsolution.net`. It then contacted Samsung OTN hosts and, about six seconds after the first `lc` lookup, fetched `OUITHeaders.dat` for the VL350 update package over HTTP. | Discovery was already absent before those `lc` exchanges on this boot. Earlier captures showed variable timing, including one `lcstg1` query within two seconds of DHCP. The subsequent SmartThings firmware screen reported no available updates and offered no manual check button. The capture does not establish what triggered the check. No `lc` block was run. |
+
+### 9.1 Visible payloads and limits
+
+- The plaintext Samsung `/openapi/timesync` response contained timestamp data. The CDN's `/Public/network/files/check.xml` returned `<rsp>ok</rsp>`. Neither visible body contained a Spotify flag.
+- The firmware CDN returned `OUITHeaders.dat` over HTTP with an encrypted body beginning `Salted__`. This confirmed an update-header fetch, without revealing its contents.
+- The `gpm`, `lc`, and Samsung IoT application exchanges were encrypted. The IoT server requested a client certificate, and the speaker supplied one. The captures establish reachability and ordering, but do not reveal the server's application decisions.
+- The speaker contacted Deezer and RadioTime around some SmartThings Services interactions even though the app displayed only TuneIn. Outbound requests alone cannot establish the visible catalogue or prove that an individual provider is usable.
+
+## 10. Scope of work performed
 
 - No firmware image has been modified, repacked or flashed.
-- No factory reset has been performed.
-- No changes have been made to OCF ownership, provisioning, security or ACL resources.
+- A speaker was re-provisioned in SmartThings. The VL350 manual documents Wi-Fi setup using the rear CONNECT button and describes the RESET button as a power cycle. A full factory reset has not been verified.
+- No direct writes were made to OCF ownership, provisioning, security or ACL resources. The speaker was re-registered through SmartThings.
 - No `SetAVTransportURI` or other disruptive playback command has been issued.
 - No successful shell or SDB session has been established.
 - The USB/service connector has not yet been connected to a host PC.
 - No native Spotify Connect fix has been demonstrated.
 
-## 10. Recommended next steps
+## 11. Recommended next steps
 
-1. **Identify the SERVICE connector physically before connecting it.** Compare the actual port shape and device revision with the manual/service documentation. The USB-A host/update path and the SERVICE connector should not be assumed to be the same interface.
-2. **Perform a read-only host enumeration test once the connector and correct cable are identified.** Watch `dmesg`, then compare `lsusb` output before and after connection. Do not trigger an update or send unknown commands.
-3. **If a documented USB serial or service interface enumerates, identify it without sending input first.** Capture descriptors and kernel driver binding; do not assume it is a shell.
-4. **If read-only shell access becomes available, first inspect SWU/TEE presence and relevant files.** Do not edit security resources or system files.
-5. **Repeat passive mDNS capture during a cold boot and source/mode changes.** This may show whether a Spotify service starts and then fails, or whether it never announces itself.
-6. **Keep the native Spotify objective distinct from the SmartThings provider catalogue.** Finding a Spotify content-provider entry is not equivalent to restoring Spotify Connect.
+1. **Identify the SERVICE connector and the speaker's hardware revision.** Compare the physical connector with the manual and available service documentation. Establish the electrical interface before connecting equipment.
+2. **Check for a documented read-only diagnostic interface.** If supported, capture startup logs and look for evidence that the native Spotify receiver starts, exits, or is skipped. A documented USB device interface can first be checked with host enumeration and driver binding.
+3. **If read-only system access is available, inspect the receiver and its configuration.** Record the service state and any startup errors before changing settings. The SWU and TEE leads remain separate firmware-analysis questions.
+4. **Use the extended online capture as the baseline if testing the `lc` pair.** Block only those hostnames for the test speaker, leave time sync and Samsung IoT reachable, and verify the intervention in the capture. Compare the speaker's mDNS behavior before and after the usual update-check window. A discovery change would justify narrowing the test to an individual endpoint.
+5. **Seek vendor confirmation or a working comparison unit if available.** A confirmed working VL350 or VL550 would provide a reference boot and discovery trace. A vendor answer about whether the embedded integration was retired would clarify the feasibility of native restoration.
 
 ## References
 
@@ -189,7 +208,3 @@ The SERVICE connector has **not** yet been tested from Linux. Its physical conne
 - [bugficks/msddecrypt repository](https://github.com/bugficks/msddecrypt) — Samsung TV Tizen MSD firmware decryptor reference.
 - [bugficks `msddecrypt.py`](https://raw.githubusercontent.com/bugficks/msddecrypt/master/src/msddecrypt.py) — header/key iteration and OUITH signature search.
 - [bugficks `swu.py`](https://raw.githubusercontent.com/bugficks/msddecrypt/master/src/samygo/swu.py) — TrustZone client, `CMD_SWU_PASSPHRASE` and software AES fallback.
-
----
-
-**Current conclusion:** The VL350's Spotify catalogue includes Spotify, but the speaker has not been observed advertising Spotify Connect. The native failure remains undiagnosed. Firmware extraction is blocked at the encrypted MSD11 header; the standard key candidates tested so far do not validate it. The next practical avenue is careful, read-only investigation of the SERVICE interface and, if access is obtained, the speaker's own SWU/TEE implementation.
