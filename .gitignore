@@ -1,0 +1,103 @@
+# ---------------------------------------------------------------------------
+# Public investigation repository: local evidence and tooling state stay out.
+# Stage public files explicitly by path; never use `git add -A` or `git add -f`.
+# Intended public files: README.md, LICENSE, spotify_investigation.md,
+# CONTRIBUTING.md, .gitignore, .github/ISSUE_TEMPLATE/*.yml, review/*.md,
+# review/archive_inventory.tsv, tools/scan_archives.py.
+# ---------------------------------------------------------------------------
+
+# Local vendor source archives and firmware (large; raw analysis inputs)
+/18_AV_HawkA_Tizen4.0/
+/vl350-firmware/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rpm
+*.msd
+
+# Local live-investigation artifacts (probe scripts, service XML, captures)
+/vl350-investigation/
+
+# Raw captures, logs, and dumps (share redacted summaries only)
+*.pcap
+*.pcapng
+*.cap
+*.har
+*.snoop
+*.log
+/captures/
+/capture/
+/pcaps/
+/logs/
+/dumps/
+
+# Per-member pattern hits contain source snippets; keep local.
+# Public aggregates: review/archive_scan_summary.md, review/archive_inventory.tsv
+/review/pattern_hits_by_member.tsv
+
+# Local assistant/editor configuration
+/opencode.json
+/opencode.jsonc
+/.opencode/
+/.idea/
+/.vscode/
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+*.cer
+*.der
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+.ssh/
+.aws/
+.netrc
+.git-credentials
+/secrets/
+/credentials/
+*.token
+*.secret
+
+# Caches, build outputs, and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.venv/
+venv/
+env/
+node_modules/
+target/
+*.egg-info/
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep intended public files visible (explicit allowlist for key paths).
+!/README.md
+!/LICENSE
+!/spotify_investigation.md
+!/CONTRIBUTING.md
+!/.gitignore
+!/.github/ISSUE_TEMPLATE/*.yml
+!/review/*.md
+!/review/archive_inventory.tsv
+!/tools/scan_archives.py

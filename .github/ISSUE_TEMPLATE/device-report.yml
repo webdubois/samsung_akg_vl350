@@ -1,0 +1,112 @@
+name: Device report
+description: Report native Spotify Connect status for VL350/VL550 speakers and selected Samsung soundbars using redacted details only.
+title: "[Device report] "
+labels:
+  - device-report
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue — redacted details only.** Working reports are welcome as well as failures. Report the unit's **native/built-in** Spotify Connect separately from any **external receiver or bridge** (for example Music Assistant, another streamer, TV, or phone). Do not include IP/MAC, serial/UDN, account or device IDs, network names, tokens/certificates, personal details, raw logs, captures, or payloads. Use `<redacted>` and unit pseudonyms (Unit A/B).
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      description: The speaker or soundbar model, not a serial number.
+      options:
+        - Samsung AKG VL350 (WAH-VL350)
+        - Samsung AKG VL550
+        - Samsung HW-Q90R soundbar
+        - Samsung HW-Q80R soundbar
+        - Samsung HW-Q70R soundbar
+        - Samsung HW-N950 soundbar
+        - Other / unsure
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Reported firmware build (or unknown)
+      description: From SmartThings, device info, or the soundbar menu. Enter `unknown` if not shown; do not include a serial number.
+      placeholder: e.g. VL350WWB-1005.1, or unknown
+    validations:
+      required: true
+  - type: input
+    id: region
+    attributes:
+      label: Region / build (optional)
+      description: Country or build/region code such as ZF; no address or network identifiers.
+      placeholder: e.g. ZF / EU
+    validations:
+      required: false
+  - type: dropdown
+    id: native_status
+    attributes:
+      label: Native Spotify Connect status today
+      description: Built-in receiver only. Do not count external receivers or bridges; report those separately in symptoms.
+      options:
+        - Visible in Spotify and plays
+        - Visible in Spotify but fails to play
+        - Absent from Spotify
+        - Untested / unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: last_worked
+    attributes:
+      label: If native Connect stopped working, when did it last work?
+      options:
+        - Still works now
+        - Before March 2026
+        - Around March 2026
+        - After March 2026
+        - Never worked for me
+        - Unsure
+    validations:
+      required: true
+  - type: dropdown
+    id: positive_control
+    attributes:
+      label: Did another Spotify Connect device or external receiver work on the same LAN at the same time?
+      description: High-level control answer only; count external receivers/bridges here, not as the unit's native status. No device names, addresses, or IDs.
+      options:
+        - "Yes — another device or external receiver worked"
+        - "No"
+        - Not tested
+        - Unsure
+    validations:
+      required: true
+  - type: dropdown
+    id: network_type
+    attributes:
+      label: Network setup (high level only)
+      description: Do not include SSID, BSSID, IP addresses, or MAC addresses.
+      options:
+        - Single router / access point
+        - Mesh or multiple access points
+        - Separate VLAN or IoT subnet
+        - Isolated / guest network
+        - Other / unsure
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: Redacted symptoms, observation date/month, and steps tried
+      description: Include the observation date or month (approximate is fine) and the first failure date/month if known. For working units, say so. What does Spotify show, what does SmartThings Services/soundbar display list, and what was tried? Name any external receiver/bridge separately. No raw logs, captures, or identifiers.
+      placeholder: |
+        Example (not working): Observed 2026-12. First failed around 2026-03. Native Connect absent. SmartThings Services lists only TuneIn. Reboot and re-provisioning did not help. External receiver (Music Assistant) still visible separately.
+        Example (working): Observed 2026-12. Native Connect visible and plays. Firmware unknown.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_confirm
+    attributes:
+      label: Privacy and reporting confirmation
+      options:
+        - label: I removed all private identifiers, personal details, raw logs, captures, payloads, and source snippets from this report.
+          required: true
+        - label: I reported the unit's native Spotify Connect separately from any external receiver or bridge.
+          required: true
+        - label: I understand this is a public, best-effort community investigation, not a vendor support channel.
+          required: true

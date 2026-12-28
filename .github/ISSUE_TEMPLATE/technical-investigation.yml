@@ -1,0 +1,76 @@
+name: Technical investigation
+description: Share a redacted, reproducible, read-only finding or a well-labelled negative/inconclusive result.
+title: "[Technical investigation] "
+labels:
+  - technical-investigation
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue — redacted summaries only.** Do not paste raw logs, packet captures, payload dumps, source snippets, credentials, or identifiers. Use `<SPEAKER_IP>`, `<redacted>`, and unit pseudonyms (Unit A/B). This project is read-only: no auth/credential workarounds, security/ACL writes, state-changing playback/pairing/provisioning commands, firmware modification/flashing, or unidentified `SERVICE`-connector connections. Stop if authentication or a workaround is needed.
+  - type: dropdown
+    id: investigation_type
+    attributes:
+      label: Investigation type
+      options:
+        - Offline source or firmware analysis
+        - Read-only local network observation
+        - Reproducible documentation or tooling
+        - Negative or inconclusive result
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary and scope
+      description: Model, firmware build, region/build if known, and whether this was offline or on-device. No serial number.
+      placeholder: One or two sentences stating the finding and its scope.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Safe local reproduction steps
+      description: Minimal steps others can run on their own copy/LAN. Use placeholders instead of real addresses or IDs. Read-only, one unit at a time. No raw output.
+      placeholder: |
+        1. Use a local copy of the relevant public doc/tool.
+        2. Run only the documented read-only step with `<SPEAKER_IP>` kept local.
+        3. Record method/status/error class, not raw responses.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Redacted observed result
+      description: Method, HTTP status or error class, boot-relative timing, and positive control if relevant. No raw logs, captures, addresses, IDs, or payloads.
+      placeholder: e.g. Plain GET returned HTTP 404 at +00:12 after DHCP; control device advertised normally. No identifiers included.
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Interpretation and limits
+      description: What the result does and does not show. Note that it is point-in-time and scoped to one unit/boot/firmware/region.
+      placeholder: State the conclusion and the main alternative explanations or limits.
+    validations:
+      required: true
+  - type: input
+    id: public_evidence
+    attributes:
+      label: Related public evidence (optional)
+      description: Link to a public issue, doc, or commit only. No private attachments or links to raw captures/logs.
+      placeholder: https://github.com/...
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety_confirm
+    attributes:
+      label: Privacy and safety confirmation
+      options:
+        - label: I removed private identifiers, personal details, raw logs, captures, payloads, and source snippets.
+          required: true
+        - label: I used read-only steps on my own equipment, did not bypass authentication or modify firmware/hardware, and stopped when required.
+          required: true
+        - label: I stated the result as point-in-time and scoped, without generalising across units, boots, firmware builds, or regions.
+          required: true

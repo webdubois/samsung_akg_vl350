@@ -1,11 +1,13 @@
 # Samsung VL350 native Spotify Connect investigation
 
-**Last updated:** 24 November 2026 (initial report 18 November 2026)  
+**Last updated:** 28 December 2026 (initial report 18 November 2026) \
 **Device under test:** Samsung VL350 / `WAH-VL350`  
 **Reported firmware:** `VL350WWB-1005.1`  
 **Platform reported by device:** Tizen 3.0 (`tizen30`)  
 **Protocol version reported by device:** 2.3  
 **Scope:** Determine why native Spotify Connect is not visible/usable, and assess whether firmware analysis can identify a way to restore it.
+
+**In this note:** device and local API findings (§1–4); firmware package and MSD/TEE leads (§5–7); SERVICE/USB status (§8); network experiments and limits (§9); scope of work and next steps (§10–11); references.
 
 ## Executive summary
 
@@ -32,9 +34,9 @@ The device exposed Samsung's local UIC/CPM service on TCP port `56001` during th
 
 ### 2.1 Samsung content-provider catalogue
 
-A SmartThings phone-to-speaker session was captured on the local network. The exchange used a proprietary interactive AES-128 session (`2_AES_CBC` / `Connection: interactive`) rather than an ordinary cleartext HTTP session.
+A SmartThings phone-to-speaker session was captured on the local network. The session negotiates `2_AES_CBC` with `Connection: interactive` and `Key-Size: 128`; no generalisation about encryption of CPM payloads follows from that negotiation alone. In the verified response (frame 207, `2026-11-13T23:04:00.966332Z`), the XML body is directly readable in the TCP payload despite the `Encoding: aes128` header.
 
-The decrypted CPM response contained a `CpList` catalogue. The captured response included these entries:
+The speaker's HTTP response carries `Date: Fri, 13 Nov 2026 23:04:00 GMT` — the same second as the frame timestamp — and declares `Content-Length: 1042`; the actual body is 1042 bytes. It contains a `CpList` catalogue with exactly five complete `<cp>...</cp>` entries:
 
 | Provider ID | Provider name | Reported `signinstatus` |
 |---:|---|---:|
@@ -44,13 +46,17 @@ The decrypted CPM response contained a `CpList` catalogue. The captured response
 | 19 | MelOn | 0 |
 | 25 | TuneIn | 0 |
 
-The response metadata reported `listtotalcount=25` and `listcount=25`, although only the five entries above were retained in the captured transcript. `signinstatus=0` was observed, but its exact semantics have not been independently established.
+The response metadata reported `listtotalcount=25` and `listcount=25` despite only five `<cp>` elements with complete closing tags in the complete 1042-byte body; the discrepancy is in the response itself, not transcript truncation. `signinstatus=0` was observed for both Spotify and TuneIn, but its exact semantics have not been independently established.
+
+This capture (13 November 2026) predates the newer runs in §9 (22–24 November 2026) and should not be read as their result. The frame and HTTP `Date` timestamps alone do not prove the speaker's boot time or clock state, nor the state of any Spotify Connect service at capture.
 
 **Interpretation:** Spotify exists in the speaker's content-provider catalogue. That is evidence of a Spotify-related provider integration, not proof that the Spotify Connect receiver is present, enabled, signed in, functional, or currently supported by Spotify's service.
 
 ### 2.2 Spotify Connect discovery
 
 `avahi-browse -rt _spotify-connect._tcp` did not show the VL350 during the observed scan. A third party smart speaker on the same LAN did appear as a positive control, confirming that the discovery command could see at least one Spotify Connect advertiser on the LAN.
+
+In the 55-second discovery capture, Spotify Connect mDNS shows 18 IPv4 and 18 IPv6 query frames and 17 IPv4 and 16 IPv6 response frames. All responses come from a single MAC different from the speaker MAC in frame 207 of the 13 November catalogue capture; the response TXT record `CPath=/spotifyConnect` belongs to that responding control device only. In the same capture the speaker sent 19 UDP packets to BSDP port 15600, 28 ARP packets, and no mDNS. Seeing the multicast queries and the control's responses in the capture does not prove the multicast queries were delivered to, or received by, the speaker.
 
 **Interpretation:** The speaker was not observed advertising `_spotify-connect._tcp` at that time. This does not distinguish between a missing component, a disabled/stopped service, a startup/configuration fault, network-interface behaviour, or a service that only advertises in a particular state.
 
@@ -78,7 +84,7 @@ An anonymous GET of `/oic/res` returned a CBOR resource directory, including OCF
 
 ## 4. Debug interface observation
 
-A TCP connect scan of port `26101` on the active speaker reported `closed` at the time of the scan. The local host did not have the `sdb` command available (`command -v sdb` returned no path).
+A TCP connect scan of port `26101` on the active speaker reported `closed` at the time of the scan. The analysis host did not have the `sdb` command available (`command -v sdb` returned no path).
 
 **Interpretation:** No listener was detected on TCP/26101 during that scan. This does not rule out a disabled debug interface, a different port, a USB service connection, or a physical service interface.
 
@@ -110,7 +116,7 @@ Each of the seven headers has the same observed layout:
 - 8-byte salt
 - 3,584-byte ciphertext region
 
-The seven header record offsets in the `.msd` file were 361, 3,969, 7,577, 11,185, 14,793, 18,401 and 22,009. The `WAM-HKA17WWC` record had salt `a8d9f4d87296b159`.
+The seven header record offsets in the `.msd` file were 361, 3,969, 7,577, 11,185, 14,793, 18,401 and 22,009.
 
 ### 5.2 Payload sections
 
@@ -133,7 +139,7 @@ All eight section sizes are multiples of 16 bytes. `file` classified two section
 
 ## 6. MSD11 decryption investigation
 
-The local unixtract checkout loads its named key collections from `src/keys.ukf`. Its MSD11 collection contains 21 named entries, each with one key byte sequence. The MSD11 decoder selects the first byte sequence from each entry.
+The `unixtract` parser loads its named key collections from `src/keys.ukf`. Its MSD11 collection contains 21 named entries, each with one key byte sequence. The MSD11 decoder selects the first byte sequence from each entry.
 
 The original unixtract extraction attempt failed with:
 
@@ -165,7 +171,7 @@ The SERVICE connector has **not** yet been tested from Linux. Its physical conne
 
 ## 9. Network experiments, 22–24 November 2026
 
-Captures were taken on the OpenWrt LAN bridge and filtered for the speaker's MAC address plus LAN mDNS. The same VL350 was observed at boot and while the phone opened SmartThings Services or the Spotify device picker. Spotify discovery was attributed by source MAC. During the later runs, Music Assistant announced a Spotify Connect service from its own host and provided a positive control for local mDNS visibility. Raw captures are retained locally.
+Captures were taken on the LAN bridge and filtered for the speaker's MAC address plus LAN mDNS. The same VL350 was observed at boot and while the phone opened SmartThings Services or the Spotify device picker. Spotify discovery was attributed by source MAC. During the later runs, Music Assistant announced a Spotify Connect service from its own host and provided a positive control for local mDNS visibility. Raw captures remain local and private.
 
 | Experiment | Verified result | Interpretation |
 |---|---|---|
@@ -194,6 +200,13 @@ Captures were taken on the OpenWrt LAN bridge and filtered for the speaker's MAC
 - No native Spotify Connect fix has been demonstrated.
 
 ## 11. Recommended next steps
+
+Living prioritised backlog, consolidating this section with
+[`review/next-test.md`](review/next-test.md) and
+[`review/discovery.md`](review/discovery.md) /
+[`review/hardware.md`](review/hardware.md), with outcomes/decision logic
+and privacy/safety rules for each item: **[`review/deferred-investigations.md`](review/deferred-investigations.md)**
+(all items deferred until device access and their stated gates).
 
 1. **Identify the SERVICE connector and the speaker's hardware revision.** Compare the physical connector with the manual and available service documentation. Establish the electrical interface before connecting equipment.
 2. **Check for a documented read-only diagnostic interface.** If supported, capture startup logs and look for evidence that the native Spotify receiver starts, exits, or is skipped. A documented USB device interface can first be checked with host enumeration and driver binding.

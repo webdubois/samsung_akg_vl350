@@ -1,0 +1,88 @@
+name: Vendor response
+description: Record a public-safe summary of a Samsung, Spotify, retailer, or support response.
+title: "[Vendor response] "
+labels:
+  - vendor-response
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public issue — summarize, do not paste private correspondence.** Remove personal names, email addresses, phone numbers, case/ticket/reference numbers, account details, attachments, raw email headers, and anything not safe to publish. Quote only text you are allowed to share publicly. This is a community record, not an official vendor statement.
+  - type: dropdown
+    id: vendor
+    attributes:
+      label: Who responded?
+      options:
+        - Samsung support
+        - Samsung (other / engineering)
+        - Spotify
+        - Retailer or service partner
+        - Other / unsure
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Response channel
+      options:
+        - Public forum or community post
+        - Public documentation or FAQ
+        - Email support ticket
+        - Phone or chat support
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Approximate response date, model, firmware build, and region/build. No serial, case number, or personal details.
+      placeholder: e.g. 2026-04; VL350; VL350WWB-1005.1; ZF/EU.
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question asked
+      description: Concise, redacted summary of what was asked.
+      placeholder: e.g. Does this firmware include a Spotify Connect receiver, and is there a documented log-export route?
+    validations:
+      required: true
+  - type: textarea
+    id: response
+    attributes:
+      label: Redacted response summary
+      description: Paraphrase or quote only public-safe text. No names, emails, case IDs, raw headers, attachments, or account data.
+      placeholder: e.g. Support stated the model is no longer supported for Spotify Connect and offered no further diagnostics.
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Reported outcome
+      options:
+        - Confirms support is present
+        - Confirms support retired or disabled
+        - Denies support
+        - No specific answer or redirected
+        - Escalated or pending
+        - Other / unsure
+    validations:
+      required: true
+  - type: input
+    id: public_link
+    attributes:
+      label: Public evidence link (optional)
+      description: Public URL only (forum post, documentation). No private screenshots, attachments, or ticket links.
+      placeholder: https://...
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy_confirm
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I removed personal data, case or ticket numbers, contact details, account data, raw correspondence, and private attachments.
+          required: true
+        - label: I understand this entry is an unverified community record unless a public evidence link is provided.
+          required: true
