@@ -35,7 +35,10 @@ Community-maintained, evidence-first notes on the loss of native Spotify Connect
 
 ## Known external workarounds
 
-**No native workaround has been verified.** Re-provisioning, blocking `gpm` and a full WAN block did not restore discovery. Owner-reported non-native fallbacks are a **WiiM Mini** and a **Raspberry Pi running Soloist**, both feeding the speaker via **AUX** ([post 21](https://community.smartthings.com/t/samsung-akg-vl350-550-speakers-disappeared-from-spotify-connect/308656/21), [post 22](https://community.smartthings.com/t/samsung-akg-vl350-550-speakers-disappeared-from-spotify-connect/308656/22)). These replace the streaming source; they are not native Connect repairs. DLNA or UPnP alone is not a Spotify workaround.
+These workarounds use an external Spotify Connect receiver. The speaker’s built-in Connect functionality remains unresolved.
+
+- **Music Assistant over DLNA:** Add the Samsung speaker as a DLNA player in [Music Assistant](https://www.music-assistant.io/) and enable the Spotify Connect plugin for that player. Select the resulting device in Spotify. Music Assistant receives the stream and forwards the audio to the speaker over DLNA, without an AUX cable.
+- **External receiver over AUX:** Owners report success with a [WiiM Mini](https://community.smartthings.com/t/samsung-akg-vl350-550-speakers-disappeared-from-spotify-connect/308656/21) or a [Raspberry Pi running Spotify Soloist](https://community.smartthings.com/t/samsung-akg-vl350-550-speakers-disappeared-from-spotify-connect/308656/22) connected to the speaker’s AUX input.
 
 ## Ground rules, limitations and licensing
 
