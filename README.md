@@ -42,7 +42,7 @@ These workarounds use an external Spotify Connect receiver. The speaker’s buil
 
 ## Ground rules, limitations and licensing
 
-Redacted summaries only: no LAN addresses, MACs, serials, UDNs, account/device IDs, tokens, credentials, raw logs or raw captures. Read-only by default; no firmware modification/flashing; do not connect to the unidentified `SERVICE` connector; one awake unit at a time. See [CONTRIBUTING.md](CONTRIBUTING.md) and [review/deferred-investigations.md](review/deferred-investigations.md).
+Redacted summaries only: no LAN addresses, MACs, serials, UDNs, account/device IDs, tokens, credentials, raw logs or raw captures. See [CONTRIBUTING.md](CONTRIBUTING.md) and [review/deferred-investigations.md](review/deferred-investigations.md).
 
 Findings are point-in-time and scoped to the tested unit, firmware, LAN and sessions; source reviews are source-only and archive scans are capped. Owner reports are unverified. See [FINDINGS.md](FINDINGS.md#limitations).
 
